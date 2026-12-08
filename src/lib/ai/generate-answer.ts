@@ -26,6 +26,7 @@ export async function generateAnswer(messages: ConversationMessage[], sources: S
     messages: modelMessages,
     output: Output.object({ schema: answerSchema }),
     providerOptions: openRouterKey ? { openrouter: { reasoning: { effort: "low", exclude: true } } } : undefined,
+    maxOutputTokens: 2000,
     temperature: 0.1,
     abortSignal: AbortSignal.timeout(25_000),
   });
