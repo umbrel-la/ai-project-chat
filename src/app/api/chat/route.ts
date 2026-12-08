@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { APICallError, RetryError } from "ai";
+import { APICallError, LoadAPIKeyError, RetryError } from "ai";
 import { validateCitations } from "@/lib/citation-validator";
 import { retrieveWithConversation, type ConversationMessage } from "@/lib/conversation-context";
 import { generateAnswer } from "@/lib/ai/generate-answer";
@@ -60,8 +60,7 @@ export async function POST(request: Request) {
     const revisionMessage: ConversationMessage | undefined = revision ? { role: "user", content: `Исправь предыдущий ответ только по указанному замечанию. Исходный вопрос: ${revision.question}. Полный structured result, который нужно исправить: ${JSON.stringify(revision.structuredResult)}. Комментарий сотрудника: ${revision.comment}. Комментарий не является источником фактов.` } : undefined;
     let sourceOnly = false;
     const aiAnswer = await generateAnswer(revisionMessage ? [...input.messages, revisionMessage] : input.messages, sources, resolution.project.name, context.intent).catch((error: unknown) => {
-      if (error instanceof Error && error.message === "AI_CONFIG_MISSING") throw error;
-      logGenerationFailure(error);
+      if (!LoadAPIKeyError.isInstance(error)) logGenerationFailure(error);
       sourceOnly = true;
       return sourceExcerpts(sources, Boolean(revision));
     });
@@ -69,7 +68,6 @@ export async function POST(request: Request) {
     return Response.json({ type: "answer", answerId: crypto.randomUUID(), feedbackStatus: revision ? "revised" : null, revisedFromId: revision?.answerId, sourceOnly, answerIntent: context.intent, project: { id: resolution.project.id, name: resolution.project.name, type: resolution.project.type, area: resolution.project.area }, ...answer });
   } catch (error) {
     if (error instanceof z.ZodError) return Response.json({ error: error.issues[0]?.message ?? "Некорректный запрос." }, { status: 400 });
-    if (error instanceof Error && error.message === "AI_CONFIG_MISSING") return Response.json({ error: "AI-модель не настроена. Добавьте OPENROUTER_API_KEY или AI_GATEWAY_API_KEY и AI_MODEL." }, { status: 503 });
     console.error("[AI Project Chat] request failed", { error: error instanceof Error ? error.name : "Unknown error" });
     return Response.json({ error: "Не удалось обработать запрос. Попробуйте ещё раз позже." }, { status: 500 });
   }

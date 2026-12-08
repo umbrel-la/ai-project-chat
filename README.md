@@ -14,13 +14,14 @@ npm run lint
 npm run build
 ```
 
-## Environment variables
-Создайте `.env.local` только локально по образцу `.env.example`:
+## Настройка OpenAI
+
+Для локального запуска добавьте серверный ключ в `.env.local`:
 ```bash
-AI_GATEWAY_API_KEY=
-AI_MODEL=openai/gpt-5.4
+OPENAI_API_KEY=
 ```
-Модель не зашита в приложении: `AI_MODEL` передается AI SDK в формате `provider/model`. Без обеих переменных API возвращает понятную ошибку конфигурации.
+
+В Vercel добавьте `OPENAI_API_KEY` в Settings → Environment Variables для Production и выполните Redeploy последней выкладки. Чат обращается напрямую к OpenAI Responses API. Модель `gpt-4.1-mini` задана в коде. Пока ключ отсутствует или генерация недоступна, чат показывает выдержки из документов.
 
 ## Архитектура
 - `src/lib/data/projects.ts` — синтетические проекты и текстовые источники.
